@@ -13,7 +13,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.settings.KeyModifier;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 @EventBusSubscriber(modid=EmojiMod.ID, value=Dist.CLIENT)
 public final class Client {
@@ -45,11 +45,11 @@ public final class Client {
         toasts.addFirst(new Toast(info,packet.body(),now()));
     }
 
-    static void show(Screen next) { Minecraft.getInstance().setScreen(next); }
+    static void show(Screen next) { Minecraft.getInstance().gui.setScreen(next); }
 
     private static boolean playing(Minecraft mc) {
-        return library!=null && mc.player!=null && !mc.player.isDeadOrDying() && mc.screen==null &&
-                mc.getOverlay()==null && mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed();
+        return library!=null && mc.player!=null && !mc.player.isDeadOrDying() && mc.gui.screen()==null &&
+                mc.gui.overlay()==null && mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed();
     }
 
     public static boolean moveWheel(double dx,double dy) {
@@ -75,25 +75,27 @@ public final class Client {
     public static void press(InputEvent.Key e) {
         Minecraft mc=Minecraft.getInstance();
         if(active!=null) {
+            if(e.getKey()==active.trigger && mc.options.keyQuickActions.matches(e.getKeyEvent()))
+                while(mc.options.keyQuickActions.consumeClick()) {}
             if(e.getAction()==InputConstants.RELEASE && e.getKey()==active.trigger) finish();
             return;
         }
         if(e.getAction()!=InputConstants.PRESS || !playing(mc)) return;
-        var key = InputConstants.getKey(e.getKey(),e.getScanCode());
-        if (InputConstants.isKeyDown(mc.getWindow().getWindow(),InputConstants.KEY_F3)) return;
+        var key = e.getKeyEvent();
+        if (mc.options.keyDebugModifier.isDown()) return;
         boolean settings=Keys.settings.isActiveAndMatches(key);
         boolean wheel=Keys.wheel.isActiveAndMatches(key);
         var action=WheelMath.shortcut(wheel,settings,Keys.settings.getKeyModifier()!=KeyModifier.NONE,
                 Keys.wheel.getKeyModifier()!=KeyModifier.NONE,KeyModifier.CONTROL.isActive(null));
         if(action==WheelMath.Action.PASS) return;
-        
+        while (mc.options.keyQuickActions.matches(key) && mc.options.keyQuickActions.consumeClick()) {}
         if(action==WheelMath.Action.SETTINGS) show(new Settings(library));
         else active=new Wheel(library,e.getKey());
     }
 
     static void send(Library.Icon icon) {
         if (library!=null && Minecraft.getInstance().getConnection()!=null)
-            PacketDistributor.sendToServer(new EmojiMod.Send(library.style,icon.key()));
+            ClientPacketDistributor.sendToServer(new EmojiMod.Send(library.style,icon.key()));
     }
 
     @SubscribeEvent
@@ -105,7 +107,7 @@ public final class Client {
         }
         if(active!=null) {
             if(!playing(mc)) active=null;
-            else if(!InputConstants.isKeyDown(mc.getWindow().getWindow(),active.trigger)) finish();
+            else if(!InputConstants.isKeyDown(active.trigger)) finish();
         }
         long time=now();
         while (!toasts.isEmpty() && time-toasts.getLast().start >= Style.LIFETIME)
@@ -113,9 +115,9 @@ public final class Client {
     }
 
     @SubscribeEvent
-    public static void hud(RenderGuiEvent.Post e) {
+    public static void hud(RenderHudEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (library==null || mc.player==null || mc.options.hideGui || (toasts.isEmpty() && active==null)) return;
+        if (library==null || mc.player==null || mc.gui.hud.isHidden() || (toasts.isEmpty() && active==null)) return;
         var g=e.getGuiGraphics();
         if(active!=null && playing(mc)) active.render(g);
         int w=g.guiWidth(), h=g.guiHeight(), width=WheelMath.cardWidth(w);

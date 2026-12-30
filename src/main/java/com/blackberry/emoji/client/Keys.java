@@ -16,11 +16,12 @@ public final class Keys {
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
-        String category = "key.categories.berry_emoji";
+        var category = new KeyMapping.Category(EmojiMod.id("main"));
+        event.registerCategory(category);
         wheel = new KeyMapping("key.berry_emoji.wheel", KeyConflictContext.IN_GAME,
-                InputConstants.Type.KEYSYM, InputConstants.KEY_G, category);
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_G, category);
         settings = new KeyMapping("key.berry_emoji.settings", KeyConflictContext.IN_GAME, KeyModifier.ALT,
-                InputConstants.Type.KEYSYM, InputConstants.KEY_G, category);
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_G, category);
         event.register(wheel);
         event.register(settings);
         EmojiMod.receiver = Client::receive;

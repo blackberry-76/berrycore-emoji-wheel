@@ -5,7 +5,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -32,7 +32,7 @@ public final class EmojiMod {
         });
     }
 
-    public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
+    public static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ID, path); }
 
     // The protocol accepts only a fixed-size content identifier and style.
     public record Send(Style style, UUID key) implements CustomPacketPayload {

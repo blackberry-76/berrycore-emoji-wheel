@@ -2,7 +2,7 @@ package com.blackberry.emoji.client;
 
 import com.blackberry.emoji.Style;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import static com.blackberry.emoji.client.Paint.*;
 
 final class Wheel {
@@ -29,7 +29,7 @@ final class Wheel {
         var item=lib.slot(lib.slots[slot]);
         if(item!=null) Client.send(item);
     }
-    void render(GuiGraphics g) {
+    void render(GuiGraphicsExtractor g) {
         int width=g.guiWidth(),height=g.guiHeight();
         long age=lib.style.enabled(Style.STILL)?-1:Client.now();
         int cx=width/2,cy=height/2,r=WheelMath.radius(width,height),s=(int)(r*.57);

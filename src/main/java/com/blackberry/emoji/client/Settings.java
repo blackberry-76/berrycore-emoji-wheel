@@ -3,8 +3,8 @@ package com.blackberry.emoji.client;
 import com.blackberry.emoji.Style;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.Blaze3D;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -53,7 +53,7 @@ final class Settings extends Screen {
         top=(height-224)/2;
         String a=from==null?String.format("#%06X",lib.style.start()):from.getValue();
         String b=to==null?String.format("#%06X",lib.style.end()):to.getValue();
-        button(156,5,70,tr("folder"),()->Util.getPlatform().openPath(lib.folder));
+        button(156,5,70,tr("folder"),()->Blaze3D.openPath(lib.folder));
         button(230,5,70,tr("reload"),()->{
             Paint.releaseAll();
             lib.reload();
@@ -189,27 +189,27 @@ final class Settings extends Screen {
         return false;
     }
 
-    @Override public boolean mouseClicked(double mx,double my,int button) {
-        if (button==InputConstants.MOUSE_BUTTON_LEFT && choose(mx,my)) return true;
-        return super.mouseClicked(mx,my,button);
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
+        if (event.button()==InputConstants.MOUSE_BUTTON_LEFT && choose(event.x(),event.y())) return true;
+        return super.mouseClicked(event,twice);
     }
-    @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy) {
-        if(button==InputConstants.MOUSE_BUTTON_LEFT && drag!=ColorWheel.Drag.NONE) {
-            updateColor(mx,my);
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy) {
+        if(event.button()==InputConstants.MOUSE_BUTTON_LEFT && drag!=ColorWheel.Drag.NONE) {
+            updateColor(event.x(),event.y());
             return true;
         }
-        return super.mouseDragged(mx,my,button,dx,dy);
+        return super.mouseDragged(event,dx,dy);
     }
-    @Override public boolean mouseReleased(double mx,double my,int button) {
-        if(button==InputConstants.MOUSE_BUTTON_LEFT && drag!=ColorWheel.Drag.NONE) {
-            updateColor(mx,my);
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if(event.button()==InputConstants.MOUSE_BUTTON_LEFT && drag!=ColorWheel.Drag.NONE) {
+            updateColor(event.x(),event.y());
             drag=ColorWheel.Drag.NONE;
             return true;
         }
-        return super.mouseReleased(mx,my,button);
+        return super.mouseReleased(event);
     }
 
-    private void drawPicker(GuiGraphics g) {
+    private void drawPicker(GuiGraphicsExtractor g) {
         var color=colors[stop];
         int r=ColorWheel.R,y=top+ColorWheel.Y-r,x=left+ColorWheel.BAR_X;
         label(g,tr(stop==0?"start":"end"),left+10,top+33,TEXT);
@@ -229,7 +229,7 @@ final class Settings extends Screen {
         g.fill(x,slider,right,slider+1,0xff000000|color.rgb());
     }
 
-    private void swatch(GuiGraphics g,int index,int mx,int my) {
+    private void swatch(GuiGraphicsExtractor g,int index,int mx,int my) {
         int x=left+156+74*index,y=top+128;
         boolean hover=mx>=x && mx<x+16 && my>=y && my<y+16;
         int edge=hover?TEXT:picking && stop==index?ACCENT:0xff75697c;
@@ -238,8 +238,9 @@ final class Settings extends Screen {
     }
 
     @Override public boolean isPauseScreen() { return false; }
-    @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta) {}
-    @Override public void render(GuiGraphics g,int mx,int my,float delta) {
+    @Override public void extractBackground(GuiGraphicsExtractor g) {}
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx=g.mouseX(),my=g.mouseY();
         int x=left,y=top;
         g.fill(0,0,width,height,0xaa080512);
         panel(g,x,y,310,224,0xff744052,0xff15111e);
@@ -293,6 +294,6 @@ final class Settings extends Screen {
         save.active=valid();
         String status=saveError?tr("error"):!valid()?tr("hex"):lib.skipped>0?tr("skipped",lib.skipped):tr("effects");
         center(g,font.plainSubstrByWidth(status,144),x+228,y+179,saveError||!valid()||lib.skipped>0?ACCENT:MUTED);
-        super.render(g,mx,my,delta);
+        super.extractRenderState(g);
     }
 }
